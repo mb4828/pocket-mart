@@ -1,0 +1,143 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #a5e6fa;
+  color: #382939;
+  font:
+    900 20px Nunito,
+    sans-serif;
+  --ink: #382939;
+  --cream: #fff7db;
+}
+canvas {
+  display: block;
+  image-rendering: pixelated;
+  width: 100%;
+}
+#scene {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  z-index: -1;
+}
+main {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 24px 0 6vh;
+}
+h1,
+strong {
+  font:
+    700 1em/1 'Pixelify Sans',
+    monospace;
+}
+h1 {
+  font-size: clamp(54px, min(10vw, 15vh), 136px);
+  color: var(--cream);
+  -webkit-text-stroke: 0.075em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.075em var(--ink);
+  margin: 0;
+  letter-spacing: -0.055em;
+}
+h1 span {
+  color: #ffbf46;
+}
+p {
+  margin: 2.6vh 0 4vh;
+  font-size: clamp(16px, 2.4vh, 24px);
+  text-shadow: 0 2px #fff9;
+}
+nav {
+  display: flex;
+  gap: min(4vw, 72px);
+  width: min(94vw, 124vh, 1120px);
+}
+a {
+  flex: 1;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+  --accent: #c73d35;
+  transition: transform 0.16s;
+}
+a + a {
+  --accent: #087564;
+}
+a:hover,
+a:focus-visible {
+  transform: translateY(-6px);
+}
+strong {
+  position: absolute;
+  top: 16.5%;
+  transform: translateY(-50%);
+  left: 0;
+  width: 100%;
+  font-size: 8.3cqw;
+  color: var(--accent);
+  letter-spacing: -0.04em;
+}
+a span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.54em 1.1em;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--cream);
+  box-shadow:
+    0 4px var(--ink),
+    inset 0 -4px #f4d69b;
+  font-size: clamp(15px, min(1.7vw, 2.6vh), 23px);
+}
+a span:after {
+  content: '';
+  border: 0.36em solid transparent;
+  border-left: 0.55em solid var(--accent);
+  border-right: 0;
+}
+a:hover span {
+  background: #ffe082;
+}
+@media (max-aspect-ratio: 4/5), (max-width: 600px) and (orientation: portrait) {
+  main {
+    padding: max(env(safe-area-inset-top), 18px) 0
+      max(env(safe-area-inset-bottom), 24px);
+  }
+  nav {
+    flex-direction: column;
+    gap: 2vh;
+    width: min(88vw, 41svh);
+  }
+  h1 {
+    font-size: min(14vw, 9svh);
+  }
+  p {
+    margin: 1.5vh 0 1vh;
+  }
+  a span {
+    padding: 0.35em 0.9em;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  main {
+    padding: 8px 0 14px;
+  }
+  p {
+    margin: 8px 0 0;
+  }
+  a span {
+    padding: 0.25em 0.8em;
+  }
+}
+a div {
+  position: relative;
+  container-type: inline-size;
+}

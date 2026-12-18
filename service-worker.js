@@ -1,5 +1,5 @@
 const scope = new URL(self.registration.scope)
-const index = new URL('index.html', scope)
+// Keep the original namespace so upgrades remove old standalone Mart caches.
 const cachePrefix = `pocket-mart:${scope.href}:`
 const cacheName = `${cachePrefix}${version}`
 const precache = new Set(assets.map((asset) => new URL(asset, scope).href))
@@ -25,9 +25,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
 
   const url = new URL(request.url)
-  const isHome = request.mode === 'navigate' && url.origin === scope.origin &&
-    (url.pathname === scope.pathname || url.pathname === index.pathname)
-  const cachedUrl = isHome ? index.href : url.href
+  if (request.mode === 'navigate') {
+    url.search = ''
+    if (url.pathname.endsWith('/')) url.pathname += 'index.html'
+  }
+  const cachedUrl = url.href
   if (!precache.has(cachedUrl)) return
 
   event.respondWith(caches.open(cacheName).then(async (cache) =>

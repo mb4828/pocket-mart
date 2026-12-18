@@ -2,51 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <meta name="theme-color" content="#fff9e9" />
-    <title>Pocket Mart</title>
-    <link rel="icon" href="/basket.svg" />
+    <title>Pocket Town</title>
+    <link rel="icon" href="/town.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
   </head>
   <body>
-    <header>
-      <div class="wrap">
-        <h1><img src="/basket.svg" alt="" />Pocket<span>Mart</span></h1>
-        <div id="stats"></div>
-        <div id="tools">
-          <button id="sound"></button
-          ><button id="help" aria-label="How to play" title="How to play">
-            ?
-          </button>
-        </div>
-      </div>
-    </header>
-    <main class="wrap">
-      <section id="shop" aria-label="Checkout lane">
-        <div id="store">
-          <div id="customer"></div>
-          <div id="speech"></div>
-          <div id="nightfall" aria-hidden="true" hidden></div>
-        </div>
-        <div class="rail"></div>
-        <div id="lane">
-          <div id="belt"></div>
-          <div id="reader" hidden aria-label="Card reader">
-            <div class="reader-screen"></div>
-            <div class="led"></div>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <main>
+      <h1>Pocket <span>Town</span></h1>
+      <p>Where would you like to work?</p>
+      <nav aria-label="Locations">
+        <a href="./games/mart/">
+          <div>
+            <canvas width="156" height="104"></canvas>
+            <strong>Pocket Mart</strong>
           </div>
-          <div id="scanner">
-            <div id="glass"><i></i></div>
-            <div class="led"></div>
+          <span>Run the checkout</span>
+        </a>
+        <a href="./games/eats/">
+          <div>
+            <canvas width="156" height="104"></canvas>
+            <strong>Pocket Eats</strong>
           </div>
-        </div>
-        <div class="rail lower"></div>
-      </section>
-      <section id="pos" aria-label="Cash register"></section>
+          <span>Build burrito bowls</span>
+        </a>
+      </nav>
     </main>
-    <dialog><article></article></dialog>
-    <div id="live" role="status"></div>
-    <script type="module" src="/main.js"></script>
+    <script type="module" src="./town/main.js"></script>
   </body>
 </html>

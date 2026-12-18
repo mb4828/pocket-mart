@@ -150,7 +150,7 @@ dialog {
   position: relative;
   flex: auto;
   min-height: 41cqw;
-  background: #ffdc8f url(/art/store.webp) center/cover;
+  background: #ffdc8f url(/art/mart/store.webp) center/cover;
 }
 #nightfall:not([hidden]) {
   position: absolute;
@@ -978,4 +978,10 @@ h2 button {
     height: 100%;
     min-height: 0;
   }
+}
+.home img { width: 100%; display:block }
+.home { width: 40px; flex: none }
+@media(max-width:900px){ .home {width:30px} header .wrap {column-gap: 1.6%} }
+@media(max-width:420px), (min-width:761px) and (max-width:950px) {
+  h1 img {display:none}
 }

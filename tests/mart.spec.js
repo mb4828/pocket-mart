@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 for (const width of [320, 390, 800, 1024, 1440]) {
   test('Full shift at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    await page.goto('/')
+    await page.goto('/games/mart/')
     const press = (a) => page.locator('#pos [data-action="' + a + '"]').click()
     const checkDrag = async (selector, destination) => {
       const slip = page.locator(selector)
@@ -123,7 +123,7 @@ for (const gesture of ['tap', 'drag'])
       hasTouch: true,
       isMobile: true,
     })
-    await page.goto('/')
+    await page.goto('/games/mart/')
     await page.waitForSelector('.item', { timeout: 3000 })
     await page.evaluate(() => document.fonts.ready)
     const fitsScreen = async () => {
@@ -294,7 +294,7 @@ for (const gesture of ['tap', 'drag'])
 test('Customers enter from the left and take their change as they leave', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/')
+  await page.goto('/games/mart/')
   await page.evaluate(() => {
     const order = JSON.parse(localStorage.getItem('mart-v1'))
     Object.assign(order, {
@@ -353,7 +353,7 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion })
-    await page.goto('/')
+    await page.goto('/games/mart/')
     await page.evaluate(() => {
       const order = JSON.parse(localStorage.getItem('mart-v1'))
       Object.assign(order, { index: 4, step: 'done', scans: order.items, bonus: 140 })
@@ -386,7 +386,7 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
 test('All eight cash sprites load in the drawer and on the belt', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/games/mart/')
   for (let i = 0; i < 4; i++) await page.locator('.item').first().click()
   await page.locator('[data-action=checkout]').click()
   await page.locator('[data-action=cash]').click()
@@ -424,7 +424,7 @@ test('Two shifts cover all ten shoppers and all groceries scan', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 })
-  await page.goto('/')
+  await page.goto('/games/mart/')
   await page.waitForSelector('.item')
   const portraits = new Set()
   let nextProductId = 0

@@ -1,12 +1,12 @@
 {
-  "name": "pocket-mart",
+  "name": "pocket-town",
   "version": "1.0.0",
   "description": "",
   "scripts": {
     "test": "playwright test",
     "dev": "vite",
     "build": "vite build",
-    "build:pages": "vite build --base=/pocket-mart/"
+    "build:pages": "vite build --mode pages"
   },
   "keywords": [],
   "author": "",

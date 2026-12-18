@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Pocket Mart",
-  "short_name": "Pocket Mart",
-  "description": "Run the checkout lane at a neighborhood grocery store.",
+  "name": "Pocket Town",
+  "short_name": "Pocket Town",
+  "description": "Play neighborhood minigames at Pocket Mart and Pocket Eats.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,11 +1,5 @@
-import '@fontsource/pixelify-sans/latin-700.css'
-import '@fontsource/nunito/latin-800.css'
-import '@fontsource/nunito/latin-900.css'
-import '@fontsource/ibm-plex-mono/latin-600.css'
+import { icon, read, save, beep } from '../../shared/app.js'
 import {
-  createElement,
-  Volume2,
-  VolumeX,
   ArrowRight,
   CreditCard,
   Banknote,
@@ -16,20 +10,7 @@ import {
 } from 'lucide'
 import './style.css'
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => {
-    console.warn('Could not enable offline play.', error)
-  })
-}
-
 const $ = (s) => document.querySelector(s)
-const icon = (name, size = 24) =>
-  createElement(name, {
-    width: size,
-    height: size,
-    'stroke-width': 2.5,
-    'aria-hidden': true,
-  }).outerHTML
 const money = (n) => '$' + (n / 100).toFixed(2)
 // Array positions are product IDs in saved orders and p*.webp filenames.
 const products = [
@@ -88,45 +69,6 @@ const customers = [
   { sprite: 5, greeting: 'Good to see you!' },
   { sprite: 10, greeting: 'Hey! Just a few things.' },
 ]
-const read = (key) => {
-  try {
-    return JSON.parse(localStorage.getItem(key))
-  } catch {
-    return null
-  }
-}
-const save = (key, val) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(val))
-  } catch {}
-}
-let muted = read('quiet'),
-  audio
-function beep(freq = 980, duration = 0.09, delay = 0) {
-  if (muted || !window.AudioContext) return
-  audio ||= new AudioContext()
-  const t = audio.currentTime + delay,
-    o = audio.createOscillator(),
-    g = audio.createGain()
-  o.frequency.value = freq
-  g.gain.setValueAtTime(0.09, t)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-  o.connect(g).connect(audio.destination)
-  o.start(t)
-  o.stop(t + duration)
-}
-function sound() {
-  $('#sound').innerHTML = icon(muted ? VolumeX : Volume2, 22)
-  $('#sound').title = muted ? 'Turn sound on' : 'Mute sound'
-  $('#sound').setAttribute('aria-label', $('#sound').title)
-}
-$('#sound').onclick = () => {
-  muted = !muted
-  save('quiet', muted)
-  sound()
-  beep()
-}
-sound()
 function order(shift = 1, index = 0, score = 0, sales = 0, perfect = 0) {
   const items = []
   const count = shift === 1 && !index ? 4 : 3 + Math.floor(Math.random() * 3)
@@ -162,7 +104,7 @@ const due = () => tender() - total()
 const counted = () => s.change.reduce((n, v) => n + v, 0)
 const denomination = (v) => (v >= 100 ? '$' + v / 100 : v + '¢')
 const cashSprite = (v) =>
-  `<img class="${v >= 100 ? 'bill' : 'coin'}" src="${import.meta.env.BASE_URL}art/cash-${v}.webp" draggable="false" alt="${denomination(v)}">`
+  `<img class="${v >= 100 ? 'bill' : 'coin'}" src="${import.meta.env.BASE_URL}art/mart/cash-${v}.webp" draggable="false" alt="${denomination(v)}">`
 const btn = (action, label, cls = '') =>
   `<button data-action="${action}" class="${cls}">${label}</button>`
 const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`
@@ -208,7 +150,7 @@ function render() {
   if (isNewCustomer) {
     customer.dataset.id = sprite
     customer.innerHTML =
-      `<img alt="Customer ${index + 1}" src="${import.meta.env.BASE_URL}art/c${sprite}.webp">`
+      `<img alt="Customer ${index + 1}" src="${import.meta.env.BASE_URL}art/residents/c${sprite}.webp">`
     const portrait = customer.firstElementChild
     const [entrance] = step === 'scan' ? portrait.getAnimations() : []
     belt.inert = Boolean(entrance)
@@ -230,7 +172,7 @@ function render() {
   belt.innerHTML = remaining
     .map(
       (id) =>
-        `<button class="item" data-id="${id}" aria-label="Scan ${products[id].name}"><img draggable="false" src="${import.meta.env.BASE_URL}art/p${id}.webp" alt=""></button>`,
+        `<button class="item" data-id="${id}" aria-label="Scan ${products[id].name}"><img draggable="false" src="${import.meta.env.BASE_URL}art/mart/p${id}.webp" alt=""></button>`,
     )
     .join('')
   if (step === 'scan') {

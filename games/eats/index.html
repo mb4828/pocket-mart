@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fff9e9" />
+    <title>Pocket Eats</title>
+    <link rel="icon" href="/town.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+  </head>
+  <body>
+    <header>
+      <a
+        class="home"
+        href="../../"
+        aria-label="Back to Pocket Town"
+        title="Pocket Town"
+        ><img src="/town.svg" alt=""
+      /></a>
+      <h1>Pocket <span>Eats</span></h1>
+      <div id="stats"></div>
+      <button id="sound"></button>
+      <button id="help" aria-label="How to play">?</button>
+    </header>
+    <main>
+      <section class="kitchen" aria-label="Bowl station">
+        <div class="guest">
+          <img id="customer" alt="" />
+          <div id="ticket" aria-live="polite"></div>
+        </div>
+        <div class="board">
+          <canvas id="bowl" width="450" height="234" aria-label="Bowl"></canvas>
+          <div id="actions">
+            <button id="clear">Clear</button>
+            <button id="serve">Serve</button>
+          </div>
+        </div>
+      </section>
+      <section id="grill" aria-label="Grill"></section>
+      <div id="message" role="status"></div>
+      <section id="ingredients" aria-label="Ingredients"></section>
+    </main>
+    <dialog>
+      <h2>How to play</h2>
+      <p>
+        Serve five customers per shift. Tap ingredients or drag them to the
+        bowl. Tap a selected bin to remove it. Clear empties just the bowl.
+      </p>
+      <p>
+        Drag chicken or steak to an empty grill, or tap the bin to use the first
+        free spot. Tap Flip, then tap or drag the cooked meat into the bowl. Use
+        × to discard one portion.
+      </p>
+      <p>
+        Cook ahead for the next customer. Meat won't burn and stays on the
+        grills until the end of the shift.
+      </p>
+      <p>
+        Serve the exact order for 100 points. Each incorrect serve costs 20
+        points, down to 20. Fix the bowl and try again. Take your time!
+      </p>
+      <form method="dialog"><button>Back to work</button></form>
+    </dialog>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
