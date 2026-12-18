@@ -61,7 +61,7 @@ for (const width of [320, 390, 800, 1024, 1440]) {
           await press('give')
           await expect(page.locator('.error')).toBeVisible()
           if (width > 760) expect(await laneHeight()).toBe(beforeCash)
-          await press('undo')
+          await page.getByRole('button', { name: 'Return 1¢ to drawer' }).click()
         }
         let cents = Math.round(
           Number((await page.locator('#display strong').innerText()).slice(1)) *
@@ -103,12 +103,22 @@ for (const width of [320, 390, 800, 1024, 1440]) {
 for (const gesture of ['tap', 'drag'])
   test('Mobile touch checkout by ' + gesture, async ({ browser }) => {
     const page = await browser.newPage({
-      viewport: { width: 375, height: 812 },
+      viewport:
+        gesture === 'tap'
+          ? { width: 320, height: 568 }
+          : { width: 375, height: 667 },
       hasTouch: true,
       isMobile: true,
     })
     await page.goto('/')
     await page.waitForSelector('.item', { timeout: 3000 })
+    await page.evaluate(() => document.fonts.ready)
+    const fitsScreen = async () => {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight),
+      ).toBeLessThanOrEqual(page.viewportSize().height)
+    }
+    await fitsScreen()
     expect(
       await page.evaluate(() =>
         Array.from(document.images).every((i) => i.naturalWidth > 0),
@@ -117,10 +127,17 @@ for (const gesture of ['tap', 'drag'])
     for (let i = 0; i < 4; i++) await page.locator('.item').first().tap()
     await page.locator('.primary').tap()
     await page.locator('[data-action=cash]').tap()
+    await fitsScreen()
+    await page.locator('[data-action="1"]').tap()
+    await page.locator('[data-action=give]').tap()
+    await expect(page.getByRole('alert')).toHaveText('Still short. Try again!')
+    await fitsScreen()
+    await page.getByRole('button', { name: 'Return 1¢ to drawer' }).tap()
     for (const v of [500, 100, 100, 100, 100, 25, 25, 25])
       await page.locator('[data-action="' + v + '"]').tap()
     await page.locator('.primary').tap()
     await expect(page.locator('.paper')).toContainText('Sale complete')
+    await fitsScreen()
 
     await page.locator('[data-action=next]').tap()
     while (await page.locator('.item').count())
@@ -139,6 +156,7 @@ for (const gesture of ['tap', 'drag'])
       await expect(page.locator('#reader')).toHaveCSS('outline-style', 'none')
     }
     for (const destination of ['#scanner', '#reader']) {
+      await fitsScreen()
       const slip = page.locator('.slip')
       if (gesture === 'tap') {
         await slip.tap()
@@ -201,10 +219,12 @@ test('All eight cash sprites load in the drawer and on the belt', async ({
     .first()
     .click()
   await expect(counted).toContainText('$16.41')
-  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('button', { name: 'Return 25¢ to drawer' }).click()
   await expect(counted).toContainText('$16.16')
   await expect(page.locator('.pile img')).toHaveCount(6)
-  await page.getByRole('button', { name: 'Clear' }).click()
+  while (await page.locator('.pile button').count()) {
+    await page.locator('.pile button').last().click()
+  }
   await expect(page.locator('.pile')).toHaveCount(0)
 })
 

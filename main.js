@@ -13,7 +13,6 @@ import {
   CreditCard,
   Banknote,
   TicketPercent,
-  Undo2,
   Check,
   ScanBarcode,
   Nfc,
@@ -266,7 +265,7 @@ function render() {
     label = 'Change due'
     amount = money(due())
     if (s.change.length) {
-      guide = 'Tap money on the belt to return it'
+      guide = 'Tap change to return it'
       $('#belt').innerHTML =
         '<div class="pile">' +
         s.change
@@ -286,9 +285,6 @@ function render() {
       [2000, 1000, 500, 100, 25, 10, 5, 1]
         .map((v) => btn(v, cashSprite(v)))
         .join('') +
-      '</div><div class="adjust">' +
-      btn('undo', icon(Undo2, 17) + 'Undo') +
-      btn('clear', 'Clear') +
       '</div>'
     buttons = btn('give', 'Give change ' + icon(ArrowRight), 'primary')
   } else {
@@ -367,12 +363,6 @@ function action(a, index) {
     case 'return':
       s.change.splice(index, 1)
       beep(360, 0.06)
-      break
-    case 'undo':
-      s.change.pop()
-      break
-    case 'clear':
-      s.change = []
       break
     case 'give':
       if (counted() === due()) finish()
