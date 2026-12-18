@@ -672,6 +672,11 @@ h2 button {
   }
 }
 @media (max-width: 760px) {
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
   .wrap {
     width: min(96%, 600px);
   }
@@ -712,7 +717,9 @@ h2 button {
     height: 21px;
   }
   main.wrap {
+    flex: 1;
     grid-template-columns: 100%;
+    grid-template-rows: auto 1fr;
     margin-block: 7px;
     gap: 8px;
   }

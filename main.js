@@ -21,6 +21,12 @@ import {
 } from 'lucide'
 import './style.css'
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => {
+    console.warn('Could not enable offline play.', error)
+  })
+}
+
 const $ = (s) => document.querySelector(s)
 const icon = (name, size = 24) =>
   createElement(name, {

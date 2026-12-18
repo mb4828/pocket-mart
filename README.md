@@ -6,6 +6,8 @@ Tap groceries and coupons or drag them onto the scanner. Tap the customer’s ca
 
 Progress and sound preferences are stored locally when the browser allows storage.
 
+Open Pocket Mart online once so your browser can cache the game. After that, you can reopen it offline or install it using your browser’s install or Add to Home Screen option.
+
 ## Development
 
 Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev` to start Vite. Run `npm run build` to produce the static website in `dist/`. Serve the website at the root of a domain.

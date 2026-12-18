@@ -115,17 +115,30 @@ for (const gesture of ['tap', 'drag'])
     await page.waitForSelector('.item', { timeout: 3000 })
     await page.evaluate(() => document.fonts.ready)
     const fitsScreen = async () => {
+      const height = page.viewportSize().height
       expect(
         await page.evaluate(() => document.documentElement.scrollHeight),
-      ).toBeLessThanOrEqual(page.viewportSize().height)
+      ).toBeLessThanOrEqual(height)
+      const primary = page.locator('#pos > .primary')
+      if (await primary.count()) {
+        const { y, height: buttonHeight } = await primary.boundingBox()
+        expect(height - y - buttonHeight).toBeGreaterThanOrEqual(0)
+        expect(height - y - buttonHeight).toBeLessThanOrEqual(20)
+      }
     }
     await fitsScreen()
+    if (gesture === 'drag') {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await fitsScreen()
+      await page.setViewportSize({ width: 375, height: 667 })
+    }
     expect(
       await page.evaluate(() =>
         Array.from(document.images).every((i) => i.naturalWidth > 0),
       ),
     ).toBeTruthy()
     for (let i = 0; i < 4; i++) await page.locator('.item').first().tap()
+    await fitsScreen()
     await page.locator('.primary').tap()
     await page.locator('[data-action=cash]').tap()
     await fitsScreen()

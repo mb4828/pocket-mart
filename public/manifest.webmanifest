@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Pocket Mart",
+  "short_name": "Pocket Mart",
+  "description": "Run the checkout lane at a neighborhood grocery store.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#fff9e9",
+  "background_color": "#fcf4df",
+  "icons": [
+    { "src": "pwa-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
