@@ -192,6 +192,40 @@ for (const gesture of ['tap', 'drag'])
     await expect(page.locator('.paper')).toContainText('Sale complete')
   })
 
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`Next shift with reduced motion set to ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.goto('/')
+    await page.evaluate(() => {
+      const order = JSON.parse(localStorage.getItem('mart-v1'))
+      Object.assign(order, { index: 4, step: 'done', scans: order.items, bonus: 140 })
+      localStorage.setItem('mart-v1', JSON.stringify(order))
+    })
+    await page.reload()
+    const nextShift = page.getByRole('button', { name: 'Next shift' })
+    const nightfall = page.locator('#nightfall')
+    await expect(nightfall).toBeHidden()
+    if (reducedMotion === 'no-preference') {
+      await nextShift.click()
+      await expect(nightfall).toBeVisible()
+      await expect(nextShift).toBeDisabled()
+      await expect(nightfall).toHaveCSS('opacity', '1')
+    } else {
+      const advancedImmediately = await nextShift.evaluate((button) => {
+        button.click()
+        return document.querySelector('#stats').textContent.includes('Shift 2')
+      })
+      expect(advancedImmediately).toBe(true)
+    }
+    await expect(page.locator('#stats')).toContainText('Shift 2')
+    await expect(nightfall).toBeHidden()
+    await expect(page.locator('.item').first()).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText('Shift 2 started.')
+  })
+}
+
 test('All eight cash sprites load in the drawer and on the belt', async ({
   page,
 }) => {

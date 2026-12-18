@@ -327,6 +327,35 @@ function mistake(msg) {
   s.errors++
   beep(150, 0.35)
 }
+async function startNextShift() {
+  const button = $('[data-action="next"]')
+  if (button.disabled) return
+  button.disabled = true
+
+  const nightfall = $('#nightfall')
+  const showNight = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (showNight) {
+    nightfall.hidden = false
+    const dusk = nightfall.animate(
+      [{ opacity: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 1 }],
+      { duration: 680, fill: 'forwards' },
+    )
+    await dusk.finished
+    dusk.cancel()
+  }
+
+  s = order(s.shift + 1)
+  render()
+  $('#live').textContent = `Shift ${s.shift} started.`
+
+  if (showNight) {
+    await nightfall.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 420,
+      easing: 'ease-out',
+    }).finished
+    nightfall.hidden = true
+  }
+}
 function action(a, index) {
   message = ''
   switch (a) {
@@ -374,10 +403,11 @@ function action(a, index) {
         )
       break
     case 'next':
-      s =
-        s.index === 4
-          ? order(s.shift + 1)
-          : order(s.shift, s.index + 1, s.score, s.sales, s.perfect)
+      if (s.index === 4) {
+        void startNextShift()
+        return
+      }
+      s = order(s.shift, s.index + 1, s.score, s.sales, s.perfect)
       break
     default:
       s.change.push(Number(a))

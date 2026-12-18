@@ -144,6 +144,31 @@ dialog {
   min-height: 41cqw;
   background: #ffdc8f url(/art/store.webp) center/cover;
 }
+#nightfall:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#131839ed, #202d64b8);
+  color: #fff5c6;
+  opacity: 0;
+  pointer-events: none;
+}
+#nightfall span {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  font: 700 clamp(18px, 5cqw, 32px)/1 var(--pixel);
+  text-shadow: 0 2px #131839;
+}
+#nightfall span::before {
+  content: '';
+  width: clamp(21px, 6cqw, 37px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 8px -5px #ffe7a2;
+}
 #customer img {
   position: absolute;
   bottom: -2%;
