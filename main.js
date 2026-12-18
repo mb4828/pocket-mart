@@ -6,14 +6,10 @@ import {
   createElement,
   Volume2,
   VolumeX,
-  ReceiptText,
   ArrowRight,
-  ShoppingBasket,
   CreditCard,
   Banknote,
-  TicketPercent,
   Check,
-  ScanBarcode,
   Nfc,
   X,
   CircleHelp,
@@ -67,6 +63,18 @@ const products = [
   { name: 'Sweet corn', cents: 95 },
   { name: 'Pasta sauce', cents: 345 },
   { name: 'Bow-tie pasta', cents: 245 },
+  { name: 'Red onion', cents: 115 },
+  { name: 'Lemon', cents: 89 },
+  { name: 'Pretzels', cents: 229 },
+  { name: 'Chocolate chip cookies', cents: 315 },
+  { name: 'Sesame bagel', cents: 165 },
+  { name: 'Blueberry muffin', cents: 235 },
+  { name: 'Chicken drumsticks', cents: 565 },
+  { name: 'Steak', cents: 895 },
+  { name: 'Salmon fillet', cents: 745 },
+  { name: 'Shrimp', cents: 635 },
+  { name: 'Sparkling water', cents: 135 },
+  { name: 'Pink lemonade', cents: 215 },
 ]
 const customers = [
   { sprite: 1, greeting: 'Hi! Just these, please.' },
@@ -147,8 +155,8 @@ function order(shift = 1, index = 0, score = 0, sales = 0, perfect = 0) {
 }
 let s = read('mart-v1') || order(),
   message = ''
-const total = () =>
-  s.scans.reduce((n, i) => n + products[i].cents, 0) - s.discount
+const subtotal = () => s.scans.reduce((n, i) => n + products[i].cents, 0)
+const total = () => subtotal() - s.discount
 const tender = () => [500, 1000, 2000, 5000].find((n) => n > total())
 const due = () => tender() - total()
 const counted = () => s.change.reduce((n, v) => n + v, 0)
@@ -183,6 +191,11 @@ function render() {
   }
   save('mart-v1', s)
   const { shift, index, score, step, scans, items, cash } = s
+  const pos = $('#pos')
+  const paper = pos.querySelector('.paper')
+  const sameStep = paper?.classList.contains(step)
+  const receiptScroll = sameStep ? pos.querySelector('.receipt').scrollTop : 0
+  const printScroll = sameStep ? paper.querySelector('.receipt-print').scrollTop : 0
   const remaining = items.filter((i) => !scans.includes(i)),
     ready = !remaining.length
   const { sprite, greeting } =
@@ -207,7 +220,7 @@ function render() {
     }
   }
   let speech = greeting,
-    body = '',
+    details = '',
     drawer = '',
     buttons = '',
     label = 'Total',
@@ -221,34 +234,17 @@ function render() {
     )
     .join('')
   if (step === 'scan') {
-    if (ready) speech = 'That’s everything!'
-    body =
-      `<h2>${icon(ReceiptText, 22)}Receipt <small>${scans.length} / ${items.length}</small></h2>` +
-      (scans.length
-        ? scans
-            .map((i) => row(products[i].name, money(products[i].cents)))
-            .join('')
-        : `<div class="empty">${icon(ShoppingBasket, 54)}No items scanned</div>`)
-    buttons = `<button class="primary" data-action="checkout" ${ready ? '' : 'disabled'}>Checkout ${icon(ArrowRight)}</button>`
+    if (ready) {
+      speech = 'That’s everything!'
+      buttons = btn('checkout', 'Checkout ' + icon(ArrowRight), 'primary')
+    }
   } else if (step === 'coupon') {
     speech = 'I have a coupon!'
     belt.innerHTML =
       `<button class="coupon slip" data-action="apply" aria-label="Apply coupon for ${money(s.coupon)} off">
       <strong>${money(s.coupon)} OFF</strong><i></i></button>`
-    body =
-      `<h2>${icon(TicketPercent)}Store coupon</h2>` +
-      row('Subtotal', amount) +
-      row('Coupon value', money(s.coupon)) +
-      '<div class="empty">' +
-      icon(ScanBarcode, 48) +
-      'Waiting for scan</div>'
   } else if (step === 'pay') {
     speech = cash ? 'Cash, please!' : 'I’ll pay by card.'
-    body =
-      '<h2>Payment</h2>' +
-      row('Subtotal', money(total() + s.discount)) +
-      (s.discount ? row('Coupon', '−' + money(s.discount)) : '') +
-      row('Total due', amount)
     buttons =
       '<div class="choices">' +
       btn('cash', icon(Banknote) + 'Cash') +
@@ -260,20 +256,14 @@ function render() {
     belt.innerHTML =
       `<button class="card slip" style="background-color: ${cardColors[s.cardColor]}" data-action="charge" aria-label="Pay by credit card">
       <span>POCKET BANK ${icon(Nfc)}</span><i></i><strong>${maskedCard}</strong></button>`
-    $('#reader').innerHTML = `<div>${icon(Nfc)}Reader</div><i></i>`
-    body =
-      `<h2>${icon(CreditCard)}Card payment</h2>` +
-      row('Total due', amount) +
-      row('Card', maskedCard) +
-      '<div class="empty">' +
-      icon(Nfc, 48) +
-      'Waiting for card</div>'
+    $('.reader-screen').innerHTML = icon(Nfc) + 'Reader'
+    details = row('Card', maskedCard) + '<p id="card-status">Waiting for card</p>'
   } else if (step === 'cash') {
     speech = 'Here’s ' + money(tender()) + '!'
     label = 'Change due'
     amount = money(due())
-    body =
-      row('Total / Paid', money(total()) + ' / ' + money(tender())) +
+    details =
+      row('Cash tendered', money(tender())) +
       row('Counted', money(counted()))
     drawer =
       '<div class="drawer">' +
@@ -284,13 +274,8 @@ function render() {
     buttons = btn('give', 'Give change ' + icon(ArrowRight), 'primary')
   } else {
     speech = 'Thanks so much!'
-    label = index === 4 ? 'Shift score' : 'Paid'
-    if (index === 4) amount = score + ' pts'
-    body =
-      `<h2>${star}${index === 4 ? 'Shift complete' : 'Sale complete'}</h2>` +
-      row('Points earned', '+' + s.bonus) +
-      row('Shift sales', money(s.sales)) +
-      row('Perfect orders', s.perfect + ' / ' + (index + 1))
+    label = 'Points earned'
+    amount = '+' + s.bonus
     buttons = btn(
       'next',
       (index === 4 ? 'Next shift' : 'Next customer') + icon(ArrowRight),
@@ -319,13 +304,32 @@ function render() {
       fill: 'backwards',
     })
   }
-  $('#pos').innerHTML = `
+  const lines = scans.map((id) => row(products[id].name, money(products[id].cents))).join('')
+  const summary = step === 'scan' ? '' : `<div class="receipt-totals">
+    ${row('Subtotal', money(subtotal()))}
+    ${row('Discount', s.discount ? '−' + money(s.discount) : money(0))}
+    ${row('Total', money(total()))}
+  </div>`
+  pos.innerHTML = `
     <div id="display"><span>${label}</span><strong>${amount}</strong></div>
     <div class="receipt">
-      <div class="paper ${step}">${body}${message ? '<div class="error" role="alert">' + message + '</div>' : ''}</div>
+      <div class="paper ${step}">
+        <div class="receipt-print">
+          <div class="receipt-content">
+            ${lines ? `<div class="receipt-items">${lines}</div>` : '<p class="receipt-empty">No items scanned</p>'}
+            ${summary}
+          </div>
+        </div>
+        ${details ? `<div class="receipt-details">${details}</div>` : ''}
+        ${message ? '<div class="error" role="alert">' + message + '</div>' : ''}
+      </div>
       ${drawer}
     </div>
     ${buttons}`
+  if (sameStep) {
+    pos.querySelector('.receipt').scrollTop = receiptScroll
+    pos.querySelector('.receipt-print').scrollTop = printScroll
+  }
 }
 function finish() {
   s.step = 'done'
@@ -411,6 +415,7 @@ function action(a, source) {
   message = ''
   switch (a) {
     case 'checkout':
+      if (s.step !== 'scan' || s.scans.length !== s.items.length) return
       s.step = s.coupon ? 'coupon' : 'pay'
       break
     case 'apply':
@@ -429,13 +434,14 @@ function action(a, source) {
     case 'charge': {
       if (s.step !== 'card') return
       const reader = $('#reader')
-      animateInto(source, reader.querySelector('div'))
+      const screen = reader.querySelector('.reader-screen')
+      animateInto(source, screen)
       finish()
       save('mart-v1', s)
       $('#belt').replaceChildren()
       reader.classList.add('approved')
-      reader.querySelector('div').innerHTML = icon(Check) + 'Paid'
-      $('.paper .empty').innerHTML = icon(Check, 48) + 'Payment approved'
+      screen.innerHTML = icon(Check) + 'Paid'
+      $('#card-status').textContent = 'Payment approved'
       setTimeout(() => {
         reader.classList.remove('approved')
         render()

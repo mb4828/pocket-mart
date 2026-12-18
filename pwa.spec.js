@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { build, preview } from 'vite'
 
+test.use({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true })
+
 test('The GitHub Pages app resumes play offline', async ({ page, context }, testInfo) => {
   const config = {
     base: '/pocket-mart/',
@@ -12,7 +14,14 @@ test('The GitHub Pages app resumes play offline', async ({ page, context }, test
 
   try {
     const [url] = server.resolvedUrls.local
+    const session = await context.newCDPSession(page)
+    await session.send('Emulation.setSafeAreaInsetsOverride', {
+      insets: { top: 62, right: 0, bottom: 34, left: 0 },
+    })
     await page.goto(url)
+    await expect(page.locator('body')).toHaveCSS('padding-bottom', '34px')
+    const register = await page.locator('#pos').boundingBox()
+    expect(page.viewportSize().height - register.y - register.height).toBeGreaterThan(34)
     const manifestUrl = new URL(await page.locator('link[rel="manifest"]').getAttribute('href'), url)
     const manifest = await (await page.request.get(manifestUrl.href)).json()
     expect(new URL(manifest.start_url, manifestUrl).href).toBe(url)
@@ -31,7 +40,8 @@ test('The GitHub Pages app resumes play offline', async ({ page, context }, test
     await expect(reopened.locator('.paper')).toContainText('$0.85')
     await expect(reopened.locator('#belt .item')).toHaveCount(3)
     const offlineAssets = await reopened.evaluate(async () => {
-      const paths = ['art/p29.webp', 'art/store.webp', 'pwa-192.png', 'pwa-512.png']
+      const touchIcon = document.querySelector('link[rel="apple-touch-icon"]').href
+      const paths = ['art/p29.webp', 'art/store.webp', 'pwa-192.png', 'pwa-512.png', touchIcon]
       const imageWidths = await Promise.all(paths.map(async (path) => {
         const image = new Image()
         image.src = path
@@ -42,7 +52,7 @@ test('The GitHub Pages app resumes play offline', async ({ page, context }, test
       return { imageWidths, fontsLoaded: fonts.length > 0 }
     })
     expect(offlineAssets.imageWidths.slice(0, 2).every((width) => width > 0)).toBe(true)
-    expect(offlineAssets.imageWidths.slice(2)).toEqual([192, 512])
+    expect(offlineAssets.imageWidths.slice(2)).toEqual([192, 512, 180])
     expect(offlineAssets.fontsLoaded).toBe(true)
     await reopened.getByRole('button', { name: 'Scan Milk' }).click()
     await expect(reopened.locator('.paper')).toContainText('$3.25')

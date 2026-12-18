@@ -32,6 +32,7 @@ for (const width of [320, 390, 800, 1024, 1440]) {
     await page.getByText('Back to work').click()
     await page.locator('.item').first().dragTo(page.locator('#glass'))
     await expect(page.locator('.item')).toHaveCount(3)
+    await expect(page.getByRole('button', { name: 'Checkout' })).toHaveCount(0)
     await page.reload()
     await expect(page.locator('.item')).toHaveCount(3)
     for (let i = 0; i < 5; i++) {
@@ -39,11 +40,22 @@ for (const width of [320, 390, 800, 1024, 1440]) {
       while (await page.locator('.item').count())
         await page.locator('.item').first().click()
       await fits()
+      const listedItems = page.locator('.receipt-items .row')
+      const scannedItems = await listedItems.allTextContents()
+      const scannedTotal = await page.locator('#display strong').innerText()
+      const totals = page.locator('.receipt-totals .row')
+      await expect(page.getByRole('button', { name: 'Checkout' })).toBeVisible()
       await press('checkout')
+      await expect(listedItems).toHaveText(scannedItems)
+      await expect(totals.nth(0).locator('b')).toHaveText(scannedTotal)
+      await expect(totals.nth(1).locator('b')).toHaveText('$0.00')
+      await expect(totals.nth(2).locator('b')).toHaveText(scannedTotal)
       if ([1, 3, 4].includes(i)) {
         await fits()
         await checkDrag('#belt .coupon', '#scanner')
-        await expect(page.locator('.paper')).toContainText('Coupon')
+        await expect(listedItems).toHaveText(scannedItems)
+        await expect(totals.nth(1).locator('b')).toHaveText(/^−\$/)
+        await expect(totals.nth(2).locator('b')).not.toHaveText(scannedTotal)
       }
       await fits()
       if (i % 2 === 0) {
@@ -130,6 +142,7 @@ for (const gesture of ['tap', 'drag'])
       }
     }
     await fitsScreen()
+    await expect(page.getByRole('button', { name: 'Checkout' })).toHaveCount(0)
     await expect(page.locator('html')).toHaveCSS('overflow-x', 'hidden')
     await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
     if (gesture === 'drag') {
@@ -145,11 +158,24 @@ for (const gesture of ['tap', 'drag'])
     for (let i = 0; i < 4; i++) await page.locator('.item').first().tap()
     await fitsScreen()
     await page.locator('.primary').tap()
+    await expect(page.locator('.receipt-items .row')).toHaveCount(4)
+    const receiptTotal = page.locator('.receipt-totals .row').last()
+    await expect(receiptTotal).toBeInViewport({ ratio: 1 })
     await page.locator('[data-action=cash]').tap()
     await fitsScreen()
+    await expect(receiptTotal).toBeInViewport({ ratio: 1 })
+    if (gesture === 'tap') {
+      const receiptPrint = page.locator('.receipt-print')
+      const firstItem = page.locator('.receipt-items .row').first()
+      await firstItem.scrollIntoViewIfNeeded()
+      await expect(firstItem).toBeInViewport({ ratio: 1 })
+      await receiptPrint.evaluate((el) => { el.scrollTop = 0 })
+      await expect(receiptTotal).toBeInViewport({ ratio: 1 })
+    }
     await page.locator('[data-action="1"]').tap()
     await page.locator('[data-action=give]').tap()
     await expect(page.getByRole('alert')).toHaveText('Still short. Try again!')
+    await expect(receiptTotal).toBeInViewport({ ratio: 1 })
     await fitsScreen()
     if (gesture === 'tap') {
       await page.setViewportSize({ width: 320, height: 480 })
@@ -165,7 +191,9 @@ for (const gesture of ['tap', 'drag'])
     for (const v of [500, 100, 100, 100, 100, 25, 25, 25])
       await page.locator('[data-action="' + v + '"]').tap()
     await page.locator('.primary').tap()
-    await expect(page.locator('.paper')).toContainText('Sale complete')
+    await expect(page.locator('#display')).toHaveText('Points earned+120')
+    await expect(page.locator('.receipt-items .row')).toHaveCount(4)
+    await expect(page.locator('.receipt-details')).toHaveCount(0)
     await expect(page.locator('#belt .paid-change img')).toHaveCount(8)
     await expect(page.locator('#belt [data-return]')).toHaveCount(0)
     await fitsScreen()
@@ -176,16 +204,44 @@ for (const gesture of ['tap', 'drag'])
       await page.locator('.item').first().tap()
     await page.locator('[data-action=checkout]').tap()
     const session = await page.context().newCDPSession(page)
+    const scannerFinish = await page.locator('#scanner').evaluate((scanner) => {
+      const housing = getComputedStyle(scanner)
+      const glass = getComputedStyle(scanner.querySelector('#glass'))
+      const led = getComputedStyle(scanner.querySelector('.led'))
+      return {
+        padding: housing.padding,
+        bevel: housing.boxShadow,
+        width: glass.width,
+        height: glass.height,
+        reflection: glass.backgroundImage,
+        rim: glass.borderWidth,
+        lightColor: led.backgroundColor,
+        lightWidth: led.width,
+        lightBottom: led.bottom,
+      }
+    })
     const checkReader = async () => {
-      await expect(page.locator('#reader div')).toHaveCSS(
+      const screen = page.locator('.reader-screen')
+      await expect(screen).toHaveCSS(
         'background-color',
         'rgb(117, 255, 156)',
       )
+      await expect(screen).toHaveCSS('background-image', scannerFinish.reflection)
+      await expect(screen).toHaveCSS('border-width', scannerFinish.rim)
+      await expect(screen).toHaveCSS('width', scannerFinish.width)
+      await expect(screen).toHaveCSS('height', scannerFinish.height)
+      await expect(page.locator('#reader')).toHaveCSS('padding', scannerFinish.padding)
+      await expect(page.locator('#reader')).toHaveCSS('box-shadow', scannerFinish.bevel)
       await expect(page.locator('#reader')).toHaveCSS(
         'background-color',
         'rgb(180, 184, 198)',
       )
       await expect(page.locator('#reader')).toHaveCSS('outline-style', 'none')
+      const indicator = page.locator('#reader .led')
+      await expect(indicator).toHaveCSS('background-image', 'none')
+      await expect(indicator).toHaveCSS('background-color', scannerFinish.lightColor)
+      await expect(indicator).toHaveCSS('width', scannerFinish.lightWidth)
+      await expect(indicator).toHaveCSS('bottom', scannerFinish.lightBottom)
     }
     for (const destination of ['#scanner', '#reader']) {
       await fitsScreen()
@@ -231,7 +287,8 @@ for (const gesture of ['tap', 'drag'])
         await expect(page.locator('#scanner')).toBeVisible()
       }
     }
-    await expect(page.locator('.paper')).toContainText('Sale complete')
+    await expect(page.locator('#display span')).toHaveText('Points earned')
+    await expect(page.locator('#display strong')).toHaveText(/^\+\d+$/)
   })
 
 test('Customers enter from the left and take their change as they leave', async ({ page }) => {
@@ -370,15 +427,18 @@ test('Two shifts cover all ten shoppers and all groceries scan', async ({
   await page.goto('/')
   await page.waitForSelector('.item')
   const portraits = new Set()
+  let nextProductId = 0
   for (let n = 0; n < 10; n++) {
-    await page.evaluate((n) => {
+    const items = Array.from({ length: n < 2 ? 5 : 4 }, () => nextProductId++)
+    await page.evaluate(({ n, items }) => {
       const order = JSON.parse(localStorage.getItem('mart-v1'))
       order.shift = 1 + Math.floor(n / 5)
       order.index = n % 5
-      order.items = Array.from({ length: n === 0 ? 5 : 4 }, (_, i) => (n * 4 + i) % 30)
+      order.items = items
       order.scans = []
+      order.step = 'scan'
       localStorage.setItem('mart-v1', JSON.stringify(order))
-    }, n)
+    }, { n, items })
     await page.reload()
     await page.waitForSelector('.item')
     await page
@@ -391,10 +451,17 @@ test('Two shifts cover all ten shoppers and all groceries scan', async ({
       await page.locator('.item').last().click()
       expect((await sprite.boundingBox()).width).toBeCloseTo(width)
     }
-    for (let i = 0; i < 4; i++) await page.locator('.item').first().click()
-    await expect(page.locator('.paper .row')).toHaveCount(n === 0 ? 5 : 4)
+    while (await page.locator('.item').count()) await page.locator('.item').first().click()
+    await expect(page.locator('.paper .row')).toHaveCount(items.length)
     await expect(page.locator('#display strong')).toHaveText(/^\$\d+\.\d{2}$/)
     await expect(page.locator('.paper')).not.toContainText('undefined')
+    if (n === 0) {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await page.getByRole('button', { name: 'Checkout' }).click()
+      await expect(page.locator('.receipt-items .row')).toHaveCount(5)
+      await expect(page.locator('.receipt-totals .row').last()).toBeInViewport({ ratio: 1 })
+      await page.setViewportSize({ width: 320, height: 800 })
+    }
   }
   expect(portraits.size).toBe(10)
 })

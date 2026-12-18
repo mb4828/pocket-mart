@@ -2,11 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#fff9e9" />
     <title>Pocket Mart</title>
     <link rel="icon" href="/basket.svg" />
-    <link rel="apple-touch-icon" href="/pwa-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
   </head>
   <body>
@@ -32,7 +32,10 @@
         <div class="rail"></div>
         <div id="lane">
           <div id="belt"></div>
-          <div id="reader" hidden aria-label="Card reader"></div>
+          <div id="reader" hidden aria-label="Card reader">
+            <div class="reader-screen"></div>
+            <div class="led"></div>
+          </div>
           <div id="scanner">
             <div id="glass"><i></i></div>
             <div class="led"></div>
