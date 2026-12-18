@@ -35,6 +35,7 @@ for (const width of [320, 390, 800, 1024, 1440]) {
     await page.reload()
     await expect(page.locator('.item')).toHaveCount(3)
     for (let i = 0; i < 5; i++) {
+      await page.locator('.item').first().waitFor()
       while (await page.locator('.item').count())
         await page.locator('.item').first().click()
       await fits()
@@ -137,9 +138,12 @@ for (const gesture of ['tap', 'drag'])
       await page.locator('[data-action="' + v + '"]').tap()
     await page.locator('.primary').tap()
     await expect(page.locator('.paper')).toContainText('Sale complete')
+    await expect(page.locator('#belt .paid-change img')).toHaveCount(8)
+    await expect(page.locator('#belt [data-return]')).toHaveCount(0)
     await fitsScreen()
 
     await page.locator('[data-action=next]').tap()
+    await page.locator('.item').first().waitFor()
     while (await page.locator('.item').count())
       await page.locator('.item').first().tap()
     await page.locator('[data-action=checkout]').tap()
@@ -151,13 +155,13 @@ for (const gesture of ['tap', 'drag'])
       )
       await expect(page.locator('#reader')).toHaveCSS(
         'background-color',
-        'rgb(87, 87, 107)',
+        'rgb(180, 184, 198)',
       )
       await expect(page.locator('#reader')).toHaveCSS('outline-style', 'none')
     }
     for (const destination of ['#scanner', '#reader']) {
       await fitsScreen()
-      const slip = page.locator('.slip')
+      const slip = page.locator('#belt .slip')
       if (gesture === 'tap') {
         await slip.tap()
       } else {
@@ -171,9 +175,19 @@ for (const gesture of ['tap', 'drag'])
         await touch('touchStart', [await center(slip)])
         await touch('touchMove', [await center(target)])
         await expect(target).toHaveClass('over')
-        if (destination === '#reader') await checkReader()
+        if (destination === '#reader') {
+          await checkReader()
+        } else {
+          await expect(target).toHaveCSS('background-color', 'rgb(180, 184, 198)')
+          await expect(target).toHaveCSS('outline-style', 'none')
+          await expect(target.locator('#glass i')).toHaveCSS(
+            'background-color',
+            'rgb(171, 255, 206)',
+          )
+        }
         await touch('touchEnd', [])
       }
+      await expect(page.locator('#shop > .scan-animation.slip')).toBeVisible()
       await expect(slip).toHaveCount(0)
       if (destination === '#scanner') {
         const line = page.locator('#glass i')
@@ -191,6 +205,63 @@ for (const gesture of ['tap', 'drag'])
     }
     await expect(page.locator('.paper')).toContainText('Sale complete')
   })
+
+test('Customers enter from the left and take their change as they leave', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await page.evaluate(() => {
+    const order = JSON.parse(localStorage.getItem('mart-v1'))
+    Object.assign(order, {
+      step: 'done', scans: order.items, bonus: 140,
+      change: [500, 100, 100, 100, 100, 25, 25, 25],
+    })
+    localStorage.setItem('mart-v1', JSON.stringify(order))
+  })
+  await page.reload()
+
+  const departure = await page
+    .getByRole('button', { name: 'Next customer' })
+    .evaluate(async (button) => {
+      const portrait = document.querySelector('#customer img')
+      const change = document.querySelector('#belt .paid-change')
+      for (const animation of portrait.getAnimations()) animation.finish()
+      button.click()
+      const [exit] = portrait.getAnimations()
+      const [handoff] = change.getAnimations()
+      await Promise.all([exit.ready, handoff.ready])
+      const startedTogether = exit.startTime === handoff.startTime
+      const sameDuration = exit.effect.getTiming().duration === handoff.effect.getTiming().duration
+      const lastFrame = handoff.effect.getKeyframes().at(-1)
+      exit.pause()
+      exit.currentTime = Number(exit.effect.getTiming().duration) - 1
+      const offscreen =
+        portrait.getBoundingClientRect().left >=
+        document.querySelector('#store').getBoundingClientRect().right
+      exit.finish()
+      handoff.finish()
+      return { offscreen, startedTogether, sameDuration, opacity: lastFrame.opacity }
+    })
+  expect(departure).toEqual({ offscreen: true, startedTogether: true, sameDuration: true, opacity: '0' })
+
+  const enteredFromLeft = await page.getByAltText('Customer 2').evaluate((portrait) => {
+    const [entrance] = portrait.getAnimations()
+    entrance.pause()
+    entrance.currentTime = 0
+    const offscreen =
+      portrait.getBoundingClientRect().right <=
+      document.querySelector('#store').getBoundingClientRect().left
+    return offscreen
+  })
+  expect(enteredFromLeft).toBe(true)
+  const groceries = page.locator('#belt .item').first()
+  await expect(groceries).toBeHidden()
+  await expect(page.locator('#belt .paid-change')).toHaveCount(0)
+  await page.getByAltText('Customer 2').evaluate((portrait) => {
+    portrait.getAnimations()[0].finish()
+  })
+  await expect(groceries).toBeVisible()
+})
 
 for (const reducedMotion of ['no-preference', 'reduce']) {
   test(`Next shift with reduced motion set to ${reducedMotion}`, async ({
@@ -215,7 +286,8 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     } else {
       const advancedImmediately = await nextShift.evaluate((button) => {
         button.click()
-        return document.querySelector('#stats').textContent.includes('Shift 2')
+        return document.querySelector('#stats').textContent.includes('Shift 2') &&
+          document.querySelector('#belt .item').getBoundingClientRect().width > 0
       })
       expect(advancedImmediately).toBe(true)
     }
@@ -233,6 +305,7 @@ test('All eight cash sprites load in the drawer and on the belt', async ({
   for (let i = 0; i < 4; i++) await page.locator('.item').first().click()
   await page.locator('[data-action=checkout]').click()
   await page.locator('[data-action=cash]').click()
+  await expect(page.locator('.paper.cash + .drawer')).toBeVisible()
   for (const name of ['$20', '$10', '$5', '$1', '25¢', '10¢', '5¢', '1¢']) {
     await page.getByRole('button', { name, exact: true }).click()
     await expect(page.locator('.pile img').last()).toHaveAttribute('alt', name)
@@ -274,7 +347,7 @@ test('Two shifts cover all ten shoppers and all groceries scan', async ({
       const order = JSON.parse(localStorage.getItem('mart-v1'))
       order.shift = 1 + Math.floor(n / 5)
       order.index = n % 5
-      order.items = Array.from({ length: 4 }, (_, i) => (n * 4 + i) % 24)
+      order.items = Array.from({ length: n === 0 ? 5 : 4 }, (_, i) => (n * 4 + i) % 30)
       order.scans = []
       localStorage.setItem('mart-v1', JSON.stringify(order))
     }, n)
@@ -284,8 +357,14 @@ test('Two shifts cover all ten shoppers and all groceries scan', async ({
       .locator('#customer img, .item img')
       .evaluateAll((images) => Promise.all(images.map((img) => img.decode())))
     portraits.add(await page.locator('#customer img').getAttribute('src'))
+    if (n === 0) {
+      const sprite = page.locator('.item:nth-child(3) img')
+      const { width } = await sprite.boundingBox()
+      await page.locator('.item').last().click()
+      expect((await sprite.boundingBox()).width).toBeCloseTo(width)
+    }
     for (let i = 0; i < 4; i++) await page.locator('.item').first().click()
-    await expect(page.locator('.paper .row')).toHaveCount(4)
+    await expect(page.locator('.paper .row')).toHaveCount(n === 0 ? 5 : 4)
     await expect(page.locator('#display strong')).toHaveText(/^\$\d+\.\d{2}$/)
     await expect(page.locator('.paper')).not.toContainText('undefined')
   }

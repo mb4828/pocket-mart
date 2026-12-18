@@ -56,6 +56,12 @@ const products = [
   { name: 'Peanut butter', cents: 379 },
   { name: 'Croissant', cents: 225 },
   { name: 'Ice cream', cents: 499 },
+  { name: 'Orange', cents: 110 },
+  { name: 'Strawberries', cents: 375 },
+  { name: 'Red bell pepper', cents: 155 },
+  { name: 'Sweet corn', cents: 95 },
+  { name: 'Pasta sauce', cents: 345 },
+  { name: 'Bow-tie pasta', cents: 245 },
 ]
 const customers = [
   { sprite: 1, greeting: 'Hi! Just these, please.' },
@@ -178,21 +184,34 @@ function render() {
     customers[((shift - 1) * 5 + index) % customers.length]
   $('#stats').innerHTML =
     `<div>${sun}Shift ${shift}</div><div>${person}<span>Customer</span> ${index + 1}/5</div><div>${star}${score} <span>pts</span></div>`
-  if ($('#customer').dataset.id != sprite) {
-    $('#customer').dataset.id = sprite
-    $('#customer').innerHTML =
+  const customer = $('#customer')
+  const belt = $('#belt')
+  const isNewCustomer = customer.dataset.id !== String(sprite)
+  if (isNewCustomer) {
+    customer.dataset.id = sprite
+    customer.innerHTML =
       `<img alt="Customer ${index + 1}" src="${import.meta.env.BASE_URL}art/c${sprite}.webp">`
+    const portrait = customer.firstElementChild
+    const [entrance] = step === 'scan' ? portrait.getAnimations() : []
+    belt.inert = Boolean(entrance)
+    if (entrance) {
+      const revealItems = () => {
+        if (portrait.isConnected) belt.inert = false
+      }
+      entrance.finished.then(revealItems, revealItems)
+    }
   }
   let speech = greeting,
     guide = 'Tap or drag items to the scanner',
     symbol = Hand,
     body = '',
+    drawer = '',
     buttons = '',
     label = 'Total',
     amount = money(total())
   $('#scanner').hidden = step === 'card'
   $('#reader').hidden = step !== 'card'
-  $('#belt').innerHTML = remaining
+  belt.innerHTML = remaining
     .map(
       (id) =>
         `<button class="item" data-id="${id}" aria-label="Scan ${products[id].name}"><img draggable="false" src="${import.meta.env.BASE_URL}art/p${id}.webp" alt=""></button>`,
@@ -216,7 +235,7 @@ function render() {
     speech = 'I have a coupon!'
     guide = 'Tap or drag the coupon to the scanner'
     symbol = TicketPercent
-    $('#belt').innerHTML =
+    belt.innerHTML =
       `<button class="coupon slip" data-action="apply" aria-label="Apply coupon for ${money(s.coupon)} off">
       <strong>${money(s.coupon)} OFF</strong><i></i></button>`
     body =
@@ -247,7 +266,7 @@ function render() {
     speech = 'Here’s my card!'
     guide = 'Tap or drag the card to the reader'
     symbol = Nfc
-    $('#belt').innerHTML =
+    belt.innerHTML =
       `<button class="card slip" style="background-color: ${cardColors[s.cardColor]}" data-action="charge" aria-label="Pay by credit card">
       <span>POCKET BANK ${icon(Nfc)}</span><i></i><strong>${maskedCard}</strong></button>`
     $('#reader').innerHTML = `<div>${icon(Nfc)}Reader</div><i></i>`
@@ -264,23 +283,11 @@ function render() {
     symbol = Banknote
     label = 'Change due'
     amount = money(due())
-    if (s.change.length) {
-      guide = 'Tap change to return it'
-      $('#belt').innerHTML =
-        '<div class="pile">' +
-        s.change
-          .map(
-            (v, index) =>
-              `<button data-return="${index}" aria-label="Return ${denomination(v)} to drawer">${cashSprite(v)}</button>`,
-          )
-          .join('') +
-        '</div>'
-      const pile = $('.pile')
-      pile.scrollTop = pile.scrollHeight
-    }
+    if (s.change.length) guide = 'Tap change to return it'
     body =
       row('Total / Paid', money(total()) + ' / ' + money(tender())) +
-      row('Counted', money(counted())) +
+      row('Counted', money(counted()))
+    drawer =
       '<div class="drawer">' +
       [2000, 1000, 500, 100, 25, 10, 5, 1]
         .map((v) => btn(v, cashSprite(v)))
@@ -304,10 +311,36 @@ function render() {
       'primary',
     )
   }
-  $('#speech').textContent = speech
+  if (s.change.length && (step === 'cash' || step === 'done')) {
+    const returning = step === 'cash'
+    const pieces = s.change.map((value, index) => {
+      const sprite = cashSprite(value)
+      return returning
+        ? `<button data-return="${index}" aria-label="Return ${denomination(value)} to drawer">${sprite}</button>`
+        : `<span>${sprite}</span>`
+    })
+    belt.innerHTML = `<div class="pile${returning ? '' : ' paid-change'}">${pieces.join('')}</div>`
+    const pile = belt.firstElementChild
+    pile.scrollTop = pile.scrollHeight
+  }
+  const bubble = $('#speech')
+  bubble.hidden = false
+  bubble.textContent = speech
+  if (isNewCustomer && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    bubble.animate([{ opacity: 0 }, { opacity: 1 }], {
+      delay: 420,
+      duration: 140,
+      fill: 'backwards',
+    })
+  }
   $('#guide').innerHTML = icon(symbol, 24) + guide
-  $('#pos').innerHTML =
-    `<div id="display"><span>${label}</span><strong>${amount}</strong></div><div class="paper ${step}">${body}${message ? '<div class="error" role="alert">' + message + '</div>' : ''}</div>${buttons}`
+  $('#pos').innerHTML = `
+    <div id="display"><span>${label}</span><strong>${amount}</strong></div>
+    <div class="receipt">
+      <div class="paper ${step}">${body}${message ? '<div class="error" role="alert">' + message + '</div>' : ''}</div>
+      ${drawer}
+    </div>
+    ${buttons}`
 }
 function finish() {
   s.step = 'done'
@@ -327,13 +360,46 @@ function mistake(msg) {
   s.errors++
   beep(150, 0.35)
 }
-async function startNextShift() {
+async function advanceCustomer() {
   const button = $('[data-action="next"]')
   if (button.disabled) return
   button.disabled = true
 
+  const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (animate) {
+    const customer = $('#customer img')
+    const duration = 500
+    $('#speech').hidden = true
+    const departure = customer.animate(
+      [
+        { transform: getComputedStyle(customer).transform },
+        { transform: 'translateX(100cqw)' },
+      ],
+      { duration, easing: 'ease-in-out', fill: 'forwards' },
+    )
+    const change = $('#belt .paid-change')
+    if (change) {
+      const pile = change.getBoundingClientRect()
+      const store = $('#store').getBoundingClientRect()
+      const x = store.right - pile.left - pile.width / 2
+      const y = store.bottom - pile.top - pile.height / 2
+      const handoff = shrinkAway(change, x, y, duration)
+      await Promise.all([departure.finished, handoff.finished])
+    } else {
+      await departure.finished
+    }
+    customer.remove()
+  }
+
+  if (s.index === 4) {
+    await startNextShift(animate)
+  } else {
+    s = order(s.shift, s.index + 1, s.score, s.sales, s.perfect)
+    render()
+  }
+}
+async function startNextShift(showNight) {
   const nightfall = $('#nightfall')
-  const showNight = !matchMedia('(prefers-reduced-motion: reduce)').matches
   if (showNight) {
     nightfall.hidden = false
     const dusk = nightfall.animate(
@@ -356,13 +422,15 @@ async function startNextShift() {
     nightfall.hidden = true
   }
 }
-function action(a, index) {
+function action(a, source) {
   message = ''
   switch (a) {
     case 'checkout':
       s.step = s.coupon ? 'coupon' : 'pay'
       break
     case 'apply':
+      if (s.step !== 'coupon') return
+      animateInto(source, $('#glass'))
       flashScanner()
       s.discount = s.coupon
       s.step = 'pay'
@@ -375,10 +443,11 @@ function action(a, index) {
       break
     case 'charge': {
       if (s.step !== 'card') return
+      const reader = $('#reader')
+      animateInto(source, reader.querySelector('div'))
       finish()
       save('mart-v1', s)
       $('#belt').replaceChildren()
-      const reader = $('#reader')
       reader.classList.add('approved')
       reader.querySelector('div').innerHTML = icon(Check) + 'Paid'
       $('#guide').innerHTML = icon(Check) + 'Payment approved!'
@@ -390,7 +459,7 @@ function action(a, index) {
       return
     }
     case 'return':
-      s.change.splice(index, 1)
+      s.change.splice(Number(source.dataset.return), 1)
       beep(360, 0.06)
       break
     case 'give':
@@ -403,12 +472,8 @@ function action(a, index) {
         )
       break
     case 'next':
-      if (s.index === 4) {
-        void startNextShift()
-        return
-      }
-      s = order(s.shift, s.index + 1, s.score, s.sales, s.perfect)
-      break
+      void advanceCustomer()
+      return
     default:
       s.change.push(Number(a))
       beep(510, 0.06)
@@ -421,28 +486,50 @@ function flashScanner() {
     350,
   )
 }
-function scan(el) {
-  const id = +el.dataset.id
-  if (!el.isConnected || s.step !== 'scan' || s.scans.includes(id)) return
-  const box = el.getBoundingClientRect(),
-    target = $('#glass').getBoundingClientRect()
-  const ghost = el.querySelector('img').cloneNode()
-  ghost.style.cssText = `position:fixed;pointer-events:none;z-index:5;object-fit:contain;left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px`
-  document.body.append(ghost)
-  const x = target.x + target.width / 2 - box.x - box.width / 2,
-    y = target.y + target.height / 2 - box.y - box.height / 2
-  ghost.animate(
+function animateInto(source, target) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  const shop = $('#shop')
+  const frame = shop.getBoundingClientRect()
+  const box = source.getBoundingClientRect()
+  const destination = target.getBoundingClientRect()
+  const ghost = (source.querySelector('img') ?? source).cloneNode(true)
+  ghost.classList.add('scan-animation')
+  ghost.inert = true
+  ghost.removeAttribute('data-action')
+  ghost.style.removeProperty('transform')
+  Object.assign(ghost.style, {
+    left: `${box.left - frame.left - shop.clientLeft}px`,
+    top: `${box.top - frame.top - shop.clientTop}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
+  })
+  shop.append(ghost)
+
+  const x = destination.x + destination.width / 2 - box.x - box.width / 2
+  const y = destination.y + destination.height / 2 - box.y - box.height / 2
+  const movement = shrinkAway(ghost, x, y, 245)
+  movement.finished.then(() => ghost.remove(), () => ghost.remove())
+}
+function shrinkAway(element, x, y, duration) {
+  return element.animate(
     [
-      { transform: 'none' },
+      { translate: '0 0', scale: 1 },
       {
-        transform: `translate(${x}px,${y}px) scale(.75)`,
+        translate: `${x}px ${y}px`,
+        scale: 0.75,
         opacity: 1,
         offset: 0.73,
       },
-      { transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 0 },
+      { translate: `${x}px ${y}px`, scale: 0.3, opacity: 0 },
     ],
-    { duration: 245 },
-  ).onfinish = () => ghost.remove()
+    { duration, fill: 'forwards' },
+  )
+}
+function scan(el) {
+  const id = +el.dataset.id
+  if (!el.isConnected || s.step !== 'scan' || s.scans.includes(id)) return
+  animateInto(el, $('#glass'))
   flashScanner()
   s.scans.push(id)
   beep(1220, 0.16)
@@ -454,8 +541,8 @@ $('main').onclick = (e) => {
   const el = e.target.closest('button')
   if (el?.classList.contains('item')) scan(el)
   else if (el?.hasAttribute('data-return'))
-    action('return', Number(el.dataset.return))
-  else if (el?.dataset.action) action(el.dataset.action)
+    action('return', el)
+  else if (el?.dataset.action) action(el.dataset.action, el)
 }
 let drag
 $('#belt').onpointerdown = (e) => {

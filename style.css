@@ -133,10 +133,17 @@ dialog {
   overflow: hidden;
 }
 #shop {
+  position: relative;
   display: flex;
   flex-direction: column;
   background: #414053;
   container-type: inline-size;
+}
+#shop > .scan-animation {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  object-fit: contain;
 }
 #store {
   position: relative;
@@ -148,18 +155,14 @@ dialog {
   position: absolute;
   inset: 0;
   z-index: 1;
-  display: grid;
-  place-items: center;
   background: linear-gradient(#131839ed, #202d64b8);
   opacity: 0;
   pointer-events: none;
 }
-#nightfall::before {
-  content: '';
-  width: clamp(21px, 6cqw, 37px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  box-shadow: inset 8px -5px #ffe7a2;
+#customer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 #customer img {
   position: absolute;
@@ -167,13 +170,11 @@ dialog {
   height: 86%;
   left: 46%;
   translate: -50%;
-  animation: enter 0.3s ease-out;
-  transform-origin: bottom;
+  animation: customer-enter 560ms ease-in-out;
 }
-@keyframes enter {
+@keyframes customer-enter {
   from {
-    transform: translateY(10%);
-    opacity: 0;
+    transform: translateX(-100cqw);
   }
 }
 #speech {
@@ -249,7 +250,7 @@ dialog {
   cursor: grab;
 }
 .item img {
-  width: 88%;
+  width: min(100%, 14.4cqw);
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 5px 0 #211e3080);
@@ -257,7 +258,7 @@ dialog {
   transition: translate 0.15s;
 }
 .item:first-child:has(~ .item:nth-child(4)) img[src$='p0.webp'] {
-  width: 75%;
+  width: min(100%, 12.75cqw);
 }
 .item:hover img {
   translate: 0 -5%;
@@ -269,10 +270,10 @@ dialog {
 #reader {
   flex: 0 0 23%;
   min-width: 0;
+  background: #b4b8c6;
 }
 #scanner {
   position: relative;
-  background: #b4b8c6;
   border-left: 4px solid var(--ink);
   box-shadow:
     inset 0 5px #f8f4ed,
@@ -371,6 +372,13 @@ dialog {
   letter-spacing: -0.035em;
   white-space: nowrap;
 }
+.receipt {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 6px;
+  min-height: 270px;
+}
 .paper {
   display: flex;
   flex-direction: column;
@@ -382,7 +390,6 @@ dialog {
   border-radius: 6px 6px 2px 2px;
   padding: 16px 18px 22px;
   position: relative;
-  min-height: 270px;
   box-shadow: 0 3px #b7b4c4;
 }
 .paper:after {
@@ -463,15 +470,19 @@ small {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #c3c3cb;
+  box-shadow:
+    inset 0 3px 6px #34333e45,
+    inset 0 0 0 2px #8d8c97,
+    0 2px #fff;
 }
 .drawer button {
   height: clamp(48px, 4vw, 60px);
-  border: 2px solid #484155;
-  border-radius: 8px;
-  background: #f5f0e4;
-  box-shadow:
-    inset 0 2px #fff,
-    0 3px #484155;
+  border: 0;
+  background: none;
+  box-shadow: none;
   min-width: 0;
 }
 .drawer img {
@@ -480,12 +491,6 @@ small {
   object-fit: contain;
   pointer-events: none;
   filter: drop-shadow(0 2px 0 #31273e24);
-}
-.drawer button:hover {
-  background: #ffedaf;
-}
-.drawer button:active:enabled {
-  background: #ffe496;
 }
 .slip {
   position: relative;
@@ -550,7 +555,6 @@ small {
   );
 }
 #reader:not([hidden]) {
-  background: #57576b;
   border-left: 4px solid var(--ink);
   display: grid;
   grid-template-rows: 1fr 18%;
@@ -591,11 +595,6 @@ small {
   background: #75ff9c;
   color: #123b2b;
   box-shadow: inset 0 0 12px #55ff94;
-}
-#scanner.over {
-  background: #73eab7;
-  outline: 4px solid #9affcb;
-  outline-offset: -5px;
 }
 #scanner.over #glass i {
   background: #abffce;
@@ -667,6 +666,8 @@ h2 button {
   .paper {
     padding: 12px;
     gap: 9px;
+  }
+  .receipt {
     min-height: 240px;
   }
 }
@@ -727,7 +728,7 @@ h2 button {
   }
   /* The drawer needs more vertical space than the receipt. */
   main:has(.paper.cash) #store {
-    height: clamp(56px, calc(100svh - 520px), 43cqw);
+    height: clamp(49px, calc(100svh - 527px), 43cqw);
   }
   #speech {
     font-size: clamp(13px, 3.65cqw, 18px);
@@ -787,8 +788,10 @@ h2 button {
   #display span {
     font-size: 18px;
   }
-  .paper {
+  .receipt {
     min-height: 100px;
+  }
+  .paper {
     padding: 5px 12px 10px;
     gap: 4px;
     border-top-width: 5px;
@@ -813,7 +816,8 @@ h2 button {
     font-size: 19px;
   }
   .drawer {
-    gap: 5px 6px;
+    gap: 4px 6px;
+    padding: 4px 8px;
   }
   .drawer button {
     height: 44px;
@@ -881,7 +885,10 @@ h2 button {
     padding: 10px;
   }
 }
-#belt:empty:after {
+#belt[inert] > * {
+  display: none;
+}
+#belt:is(:empty, [inert])::after {
   content: '';
   width: 48px;
   height: 30px;
@@ -908,9 +915,21 @@ h2 button {
   border: 0;
   box-shadow: none;
   border-radius: 4px;
+}
+.pile button,
+.pile span {
   min-width: 30px;
   min-height: 30px;
 }
+.paid-change {
+  position: relative;
+  z-index: 2;
+}
+.paid-change span {
+  display: grid;
+  place-items: center;
+}
+.drawer button:hover img,
 .pile button:hover img {
   translate: 0 -5%;
 }
@@ -943,7 +962,7 @@ h2 button {
   }
 }
 
-/* Fit the drawer into the receipt space without resizing the checkout lane. */
+/* Size the cash well within the register so the checkout lane stays fixed. */
 @media (min-width: 761px) {
   .paper.cash {
     padding-block: 8px 12px;
