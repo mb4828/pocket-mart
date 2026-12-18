@@ -1,0 +1,25 @@
+{
+  "name": "pocket-mart",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "playwright test",
+    "dev": "vite",
+    "build": "vite build",
+    "build:pages": "vite build --base=/pocket-mart/"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/nunito": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "lucide": "^1.94.0"
+  }
+}

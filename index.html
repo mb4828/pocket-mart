@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fff9e9" />
+    <title>Pocket Mart</title>
+    <link rel="icon" href="/basket.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1><img src="/basket.svg" alt="" />Pocket<span>Mart</span></h1>
+        <div id="stats"></div>
+        <div id="tools">
+          <button id="sound"></button
+          ><button id="help" aria-label="How to play" title="How to play">
+            ?
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="shop" aria-label="Checkout lane">
+        <div id="store">
+          <div id="customer"></div>
+          <div id="speech"></div>
+        </div>
+        <div class="rail"></div>
+        <div id="lane">
+          <div id="belt"></div>
+          <div id="reader" hidden aria-label="Card reader"></div>
+          <div id="scanner">
+            <div id="glass"><i></i></div>
+            <div class="led"></div>
+          </div>
+        </div>
+        <div class="rail lower"></div>
+        <div id="guide"></div>
+      </section>
+      <section id="pos" aria-label="Cash register"></section>
+    </main>
+    <dialog><article></article></dialog>
+    <div id="live" role="status"></div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
