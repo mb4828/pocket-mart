@@ -59,7 +59,6 @@ h1 img {
 #tools,
 button,
 h2,
-#guide,
 .row,
 .choices {
   display: flex;
@@ -319,20 +318,6 @@ dialog {
 }
 .lower {
   height: 2.6cqw;
-}
-#guide {
-  justify-content: center;
-  gap: 12px;
-  font-size: clamp(17px, 2.55cqw, 23px);
-  color: #fff9ea;
-  font-weight: 1000;
-  min-height: 8.5cqw;
-  padding: 14px 6px;
-  background: #353347;
-  text-align: center;
-}
-#guide svg {
-  color: #ffcf58;
 }
 #pos {
   background: #dad9e2;
@@ -649,9 +634,6 @@ h2 button {
     object-position: bottom;
     left: 40%;
   }
-  #guide {
-    flex: 1;
-  }
   #speech {
     left: 60%;
     max-width: 37%;
@@ -672,10 +654,15 @@ h2 button {
   }
 }
 @media (max-width: 760px) {
+  html,
+  body {
+    overflow: hidden;
+  }
   body {
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: 0;
+    height: 100dvh;
   }
   .wrap {
     width: min(96%, 600px);
@@ -718,8 +705,9 @@ h2 button {
   }
   main.wrap {
     flex: 1;
+    min-height: 0;
     grid-template-columns: 100%;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     margin-block: 7px;
     gap: 8px;
   }
@@ -751,15 +739,6 @@ h2 button {
   #speech:after {
     left: -10px;
     bottom: 14px;
-  }
-  #guide {
-    font-size: clamp(13px, 3.8cqw, 18px);
-    gap: 6px;
-    padding: 4px 2px;
-    min-height: 32px;
-  }
-  #guide svg {
-    width: 19px;
   }
   #lane {
     height: clamp(64px, 19cqw, 82px);
@@ -796,7 +775,14 @@ h2 button {
     font-size: 18px;
   }
   .receipt {
-    min-height: 100px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 3px;
+  }
+  .receipt,
+  .pile {
+    overflow-x: hidden;
+    scrollbar-width: none;
   }
   .paper {
     padding: 5px 12px 10px;
@@ -861,11 +847,6 @@ h2 button {
     max-width: 48%;
     left: 37%;
   }
-  #guide {
-    flex: none;
-    min-height: 58px;
-    font-size: 16px;
-  }
   #lane {
     min-height: 128px;
   }
@@ -886,10 +867,6 @@ h2 button {
   }
   #lane {
     height: 20cqw;
-  }
-  #guide {
-    min-height: 7cqw;
-    padding: 10px;
   }
 }
 #belt[inert] > * {

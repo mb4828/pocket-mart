@@ -9,7 +9,6 @@ import {
   ReceiptText,
   ArrowRight,
   ShoppingBasket,
-  Hand,
   CreditCard,
   Banknote,
   TicketPercent,
@@ -208,8 +207,6 @@ function render() {
     }
   }
   let speech = greeting,
-    guide = 'Tap or drag items to the scanner',
-    symbol = Hand,
     body = '',
     drawer = '',
     buttons = '',
@@ -224,11 +221,7 @@ function render() {
     )
     .join('')
   if (step === 'scan') {
-    if (ready) {
-      guide = 'All scanned! Press Checkout'
-      speech = 'That’s everything!'
-      symbol = Check
-    }
+    if (ready) speech = 'That’s everything!'
     body =
       `<h2>${icon(ReceiptText, 22)}Receipt <small>${scans.length} / ${items.length}</small></h2>` +
       (scans.length
@@ -239,8 +232,6 @@ function render() {
     buttons = `<button class="primary" data-action="checkout" ${ready ? '' : 'disabled'}>Checkout ${icon(ArrowRight)}</button>`
   } else if (step === 'coupon') {
     speech = 'I have a coupon!'
-    guide = 'Tap or drag the coupon to the scanner'
-    symbol = TicketPercent
     belt.innerHTML =
       `<button class="coupon slip" data-action="apply" aria-label="Apply coupon for ${money(s.coupon)} off">
       <strong>${money(s.coupon)} OFF</strong><i></i></button>`
@@ -253,10 +244,6 @@ function render() {
       'Waiting for scan</div>'
   } else if (step === 'pay') {
     speech = cash ? 'Cash, please!' : 'I’ll pay by card.'
-    guide = cash
-      ? 'The customer is paying with cash'
-      : 'The customer is paying by card'
-    symbol = cash ? Banknote : CreditCard
     body =
       '<h2>Payment</h2>' +
       row('Subtotal', money(total() + s.discount)) +
@@ -270,8 +257,6 @@ function render() {
   } else if (step === 'card') {
     const maskedCard = '•••• ' + s.cardDigits
     speech = 'Here’s my card!'
-    guide = 'Tap or drag the card to the reader'
-    symbol = Nfc
     belt.innerHTML =
       `<button class="card slip" style="background-color: ${cardColors[s.cardColor]}" data-action="charge" aria-label="Pay by credit card">
       <span>POCKET BANK ${icon(Nfc)}</span><i></i><strong>${maskedCard}</strong></button>`
@@ -285,11 +270,8 @@ function render() {
       'Waiting for card</div>'
   } else if (step === 'cash') {
     speech = 'Here’s ' + money(tender()) + '!'
-    guide = 'Count out the exact change'
-    symbol = Banknote
     label = 'Change due'
     amount = money(due())
-    if (s.change.length) guide = 'Tap change to return it'
     body =
       row('Total / Paid', money(total()) + ' / ' + money(tender())) +
       row('Counted', money(counted()))
@@ -302,8 +284,6 @@ function render() {
     buttons = btn('give', 'Give change ' + icon(ArrowRight), 'primary')
   } else {
     speech = 'Thanks so much!'
-    guide = index === 4 ? 'Shift complete!' : 'Payment complete!'
-    symbol = Check
     label = index === 4 ? 'Shift score' : 'Paid'
     if (index === 4) amount = score + ' pts'
     body =
@@ -339,7 +319,6 @@ function render() {
       fill: 'backwards',
     })
   }
-  $('#guide').innerHTML = icon(symbol, 24) + guide
   $('#pos').innerHTML = `
     <div id="display"><span>${label}</span><strong>${amount}</strong></div>
     <div class="receipt">
@@ -456,7 +435,6 @@ function action(a, source) {
       $('#belt').replaceChildren()
       reader.classList.add('approved')
       reader.querySelector('div').innerHTML = icon(Check) + 'Paid'
-      $('#guide').innerHTML = icon(Check) + 'Payment approved!'
       $('.paper .empty').innerHTML = icon(Check, 48) + 'Payment approved'
       setTimeout(() => {
         reader.classList.remove('approved')

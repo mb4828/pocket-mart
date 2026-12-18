@@ -7,7 +7,7 @@ for (const width of [320, 390, 800, 1024, 1440]) {
     const checkDrag = async (selector, destination) => {
       const slip = page.locator(selector)
       const target = page.locator(destination)
-      await slip.dragTo(page.locator('#guide'))
+      await slip.dragTo(page.locator('#store'))
       await expect(slip).toBeVisible()
       await slip.dragTo(target)
       await expect(slip).toHaveCount(0)
@@ -17,7 +17,7 @@ for (const width of [320, 390, 800, 1024, 1440]) {
         await page.evaluate(
           () =>
             document.documentElement.scrollWidth <= innerWidth &&
-            ['#pos', '#display', '#guide', '.paper'].every(
+            ['#pos', '#display', '#belt', '.paper'].every(
               (q) =>
                 document.querySelector(q).scrollWidth <=
                 document.querySelector(q).clientWidth + 1,
@@ -115,10 +115,13 @@ for (const gesture of ['tap', 'drag'])
     await page.waitForSelector('.item', { timeout: 3000 })
     await page.evaluate(() => document.fonts.ready)
     const fitsScreen = async () => {
-      const height = page.viewportSize().height
-      expect(
-        await page.evaluate(() => document.documentElement.scrollHeight),
-      ).toBeLessThanOrEqual(height)
+      const { width, height } = page.viewportSize()
+      const pageSize = await page.evaluate(() => ({
+        height: document.documentElement.scrollHeight,
+        width: document.documentElement.scrollWidth,
+      }))
+      expect(pageSize.height).toBeLessThanOrEqual(height)
+      expect(pageSize.width).toBeLessThanOrEqual(width)
       const primary = page.locator('#pos > .primary')
       if (await primary.count()) {
         const { y, height: buttonHeight } = await primary.boundingBox()
@@ -127,6 +130,8 @@ for (const gesture of ['tap', 'drag'])
       }
     }
     await fitsScreen()
+    await expect(page.locator('html')).toHaveCSS('overflow-x', 'hidden')
+    await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
     if (gesture === 'drag') {
       await page.setViewportSize({ width: 375, height: 812 })
       await fitsScreen()
@@ -146,6 +151,16 @@ for (const gesture of ['tap', 'drag'])
     await page.locator('[data-action=give]').tap()
     await expect(page.getByRole('alert')).toHaveText('Still short. Try again!')
     await fitsScreen()
+    if (gesture === 'tap') {
+      await page.setViewportSize({ width: 320, height: 480 })
+      await fitsScreen()
+      const receipt = page.locator('.receipt')
+      await expect(receipt).toHaveCSS('scrollbar-width', 'none')
+      expect(await receipt.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+      await receipt.locator('.drawer button').last().scrollIntoViewIfNeeded()
+      await expect(page.locator('[data-action=give]')).toBeInViewport()
+      await page.setViewportSize({ width: 320, height: 568 })
+    }
     await page.getByRole('button', { name: 'Return 1¢ to drawer' }).tap()
     for (const v of [500, 100, 100, 100, 100, 25, 25, 25])
       await page.locator('[data-action="' + v + '"]').tap()
